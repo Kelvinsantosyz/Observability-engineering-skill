@@ -1,0 +1,23 @@
+{
+  "skill_name": "observability-engineering-charity",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Tenho uma API FastAPI chamada checkout-api e quero adicionar observabilidade para descobrir regressões depois de deploys. Inspecione os arquivos do repositório, identifique o que já existe e proponha uma implementação incremental com OpenTelemetry, evento principal por requisição, proteção de PII e um teste local. Não invente módulos ou configurações que não encontrar.",
+      "expected_output": "A resposta começa inspecionando a stack e a telemetria existentes; distingue fatos encontrados de lacunas; propõe pacotes e alterações incrementais compatíveis; inclui contexto do deploy, evento amplo, proteção de PII e uma verificação local sem presumir arquivos inexistentes.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Desde o build b-4471, o checkout ficou mais lento para alguns clientes, mas a taxa global de erro parece normal. Como investigo isso com a telemetria que deveríamos ter? Quero comparar canário e baseline e descobrir se a flag new_checkout está relacionada.",
+      "expected_output": "A resposta orienta comparação por build, feature flag e rota; pede ou identifica os dados necessários; recomenda segmentar duração, status e população afetada por atributos de alta cardinalidade; propõe uma consulta ou plano concreto e um SLI/SLO de experiência do usuário, sem substituir a análise por um alerta de CPU.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Estamos começando um serviço próprio e também precisamos observar PostgreSQL gerenciado por terceiros. Compare três pilares com armazenamento unificado, recomende uma abordagem para cada tipo de sinal e explique como manter consultas investigativas sem explodir custo ou vazar dados pessoais.",
+      "expected_output": "A resposta diferencia software próprio de infraestrutura/serviço de terceiros; compara os trade-offs dos três pilares e do modelo unificado sem declarar vencedor universal; trata cardinalidade e dimensionalidade com precisão; discute custo, retenção, agregação e correlação; inclui controles concretos de privacidade e recomenda uma adoção incremental.",
+      "files": []
+    }
+  ]
+}
