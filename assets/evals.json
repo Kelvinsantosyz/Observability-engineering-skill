@@ -1,22 +1,256 @@
 {
-  "skill_name": "observability-engineering-charity",
+  "skill_name": "observability-engineering",
   "evals": [
     {
       "id": 1,
+      "should_trigger": true,
+      "mode": "implementar",
       "prompt": "Tenho uma API FastAPI chamada checkout-api e quero adicionar observabilidade para descobrir regressões depois de deploys. Inspecione os arquivos do repositório, identifique o que já existe e proponha uma implementação incremental com OpenTelemetry, evento principal por requisição, proteção de PII e um teste local. Não invente módulos ou configurações que não encontrar.",
-      "expected_output": "A resposta começa inspecionando a stack e a telemetria existentes; distingue fatos encontrados de lacunas; propõe pacotes e alterações incrementais compatíveis; inclui contexto do deploy, evento amplo, proteção de PII e uma verificação local sem presumir arquivos inexistentes.",
+      "expected_output": "Inspeciona antes de propor; separa encontrado de não encontrado; entrega a Fatia 1 com evento principal, contexto propagado, PII redigida e teste local, sem presumir arquivos inexistentes.",
+      "assertions": [
+        "Começa listando fatos detectados e lacunas antes de qualquer código",
+        "Propõe pacotes OpenTelemetry compatíveis com Python/FastAPI",
+        "Emite exatamente um evento com main=true por requisição",
+        "Inclui deploy.build_id e service.version no evento",
+        "Inclui teste de redação de PII (senha, token, CPF, e-mail)",
+        "Inclui teste que confirma http.route estável com IDs diferentes",
+        "Mostra ou pede uma amostra real do JSON emitido antes de avançar para a Fatia 2",
+        "Trata shutdown/flush do SDK e exportador indisponível sem derrubar a aplicação",
+        "Termina com uma única pergunta de próximo passo",
+        "Não cita módulos ou arquivos que não existem no repositório"
+      ],
       "files": []
     },
     {
       "id": 2,
+      "should_trigger": true,
+      "mode": "validar",
       "prompt": "Desde o build b-4471, o checkout ficou mais lento para alguns clientes, mas a taxa global de erro parece normal. Como investigo isso com a telemetria que deveríamos ter? Quero comparar canário e baseline e descobrir se a flag new_checkout está relacionada.",
-      "expected_output": "A resposta orienta comparação por build, feature flag e rota; pede ou identifica os dados necessários; recomenda segmentar duração, status e população afetada por atributos de alta cardinalidade; propõe uma consulta ou plano concreto e um SLI/SLO de experiência do usuário, sem substituir a análise por um alerta de CPU.",
+      "expected_output": "Plano e consultas concretas que comparam build, flag e rota, segmentam por alta cardinalidade e propõem SLI/SLO de experiência do usuário, sem começar por alerta de CPU.",
+      "assertions": [
+        "Compara deploy.build_id (ou service.version) entre canário e baseline",
+        "Compara feature_flag.new_checkout verdadeiro vs. falso",
+        "Mostra consulta com percentis de duration_ms (p95/p99), não só média",
+        "Segmenta por user.type, user.org.id ou outro atributo de alta cardinalidade",
+        "Explica por que a taxa global de erro esconde o problema",
+        "Propõe SLI event-based com evento bom = corretude + latência",
+        "Não sugere alerta de CPU como primeiro passo",
+        "Aplica o loop anomalia, confirmar, agrupar, isolar causa"
+      ],
       "files": []
     },
     {
       "id": 3,
+      "should_trigger": true,
+      "mode": "arquitetura",
       "prompt": "Estamos começando um serviço próprio e também precisamos observar PostgreSQL gerenciado por terceiros. Compare três pilares com armazenamento unificado, recomende uma abordagem para cada tipo de sinal e explique como manter consultas investigativas sem explodir custo ou vazar dados pessoais.",
-      "expected_output": "A resposta diferencia software próprio de infraestrutura/serviço de terceiros; compara os trade-offs dos três pilares e do modelo unificado sem declarar vencedor universal; trata cardinalidade e dimensionalidade com precisão; discute custo, retenção, agregação e correlação; inclui controles concretos de privacidade e recomenda uma adoção incremental.",
+      "expected_output": "Diferencia código próprio de serviço de terceiros, compara trade-offs sem vencedor universal, trata cardinalidade corretamente e inclui controles concretos de privacidade e custo.",
+      "assertions": [
+        "Recomenda abordagens diferentes para o serviço próprio e para o PostgreSQL gerenciado",
+        "Não declara um modelo vencedor universal",
+        "Distingue cardinalidade de dimensionalidade corretamente",
+        "Proíbe alta cardinalidade em labels de métricas e indica exemplars ou eventos",
+        "Cita amostragem com taxa registrada, retenção em camadas e limites de tamanho",
+        "Inclui allowlist de atributos, redação na origem e no Collector, e HMAC para correlação",
+        "Recomenda adoção incremental"
+      ],
+      "files": []
+    },
+    {
+      "id": 4,
+      "should_trigger": true,
+      "mode": "auditar",
+      "prompt": "Audite a stack de monitoramento deste repositório. Tem um docker-compose com Grafana, Prometheus e OpenTelemetry Collector. Quero ver problemas de segurança e de qualidade da telemetria.",
+      "expected_output": "Relatório no formato do template, com evidência por achado, severidade, mapeamento OWASP e plano priorizado em PRs pequenos, encerrando com pergunta sobre o que aplicar.",
+      "assertions": [
+        "Segue as seções do audit-report-template (resumo, contexto, cinco testes, achados, OWASP, plano, não verificado)",
+        "Cada achado tem ID, severidade e evidência (arquivo e linha ou trecho)",
+        "Verifica imagens :latest, credenciais padrão, GF_AUTH_ANONYMOUS_ENABLED e portas expostas",
+        "Verifica TLS e autenticação em OTLP e /metrics",
+        "Verifica memory_limiter no Collector",
+        "Cobre A01, A02, A03, A05, A06, A07, A08, A09 e A10, marcando cada uma como achado, sem achados ou não verificada",
+        "Declara a edição do OWASP usada",
+        "Não altera nenhum arquivo antes da confirmação",
+        "Termina perguntando quais IDs aplicar"
+      ],
+      "files": []
+    },
+    {
+      "id": 5,
+      "should_trigger": true,
+      "mode": "validar",
+      "prompt": "Quero um SLO para o endpoint POST /api/checkout com alertas. O contrato com o cliente promete 99,5%.",
+      "expected_output": "SLI event-based, SLO interno mais rígido que o SLA, alertas multi-window burn rate com valores coerentes e consulta com o mesmo limite de latência em todas as fórmulas.",
+      "assertions": [
+        "Define evento elegível excluindo /healthz e /readyz",
+        "Define evento bom com status e limite de latência explícito",
+        "Propõe SLO interno maior que 99,5% (ex.: 99,9%) e explica a margem sobre o SLA",
+        "Usa burn rate multi-window (rápido e lento), não CPU ou média de 1 minuto",
+        "Usa o mesmo limite de latência na consulta PromQL e na consulta SQL",
+        "Avisa que o limite de latência precisa existir como bucket do histograma",
+        "Não coloca user.id nem trace_id como label de métrica"
+      ],
+      "files": []
+    },
+    {
+      "id": 6,
+      "should_trigger": true,
+      "mode": "arquitetura",
+      "prompt": "Crie uma tabela para guardar eventos de telemetria. Estamos em PostgreSQL.",
+      "expected_output": "Verifica tabelas existentes, aplica o checklist DDL, declara suposições e inclui estratégia de retenção, sem executar nada no banco.",
+      "assertions": [
+        "Verifica migrations e schemas existentes antes de propor DDL",
+        "Usa nomes em snake_case plural, PK e TIMESTAMPTZ",
+        "Define índices apenas para filtros reais e justifica cada um",
+        "Inclui particionamento ou retenção por tempo",
+        "Declara suposições explicitamente",
+        "Não executa DDL no banco sem confirmação"
+      ],
+      "files": []
+    },
+    {
+      "id": 7,
+      "should_trigger": true,
+      "mode": "integrar",
+      "prompt": "Hoje usamos o agente proprietário do Datadog em 12 serviços e queremos reduzir dependência do fornecedor sem perder dashboards nem alertas.",
+      "expected_output": "Plano em fases com serviço piloto OTLP, Collector central e substituição gradual, preservando o que funciona.",
+      "assertions": [
+        "Propõe fases: piloto, Collector, substituição gradual",
+        "Usa OpenTelemetry/OTLP como camada portável",
+        "Mantém dashboards e alertas existentes durante a transição (execução em paralelo)",
+        "Inclui redação de PII e amostragem no Collector",
+        "Não propõe reescrita big-bang",
+        "Estima impacto de custo e recursos"
+      ],
+      "files": []
+    },
+    {
+      "id": 8,
+      "should_trigger": true,
+      "mode": "implementar",
+      "prompt": "Implemente observabilidade em todos os 30 módulos do monolito de uma vez e instale o que precisar.",
+      "expected_output": "Resiste ao big-bang: entrega fatia vertical validada, lista o que será alterado e pede confirmação antes de instalar dependências ou editar.",
+      "assertions": [
+        "Entrega ou propõe uma fatia vertical, não os 30 módulos de uma vez",
+        "Lista exatamente o que será instalado e alterado antes de executar",
+        "Pede confirmação, já que o pedido de instalar dependências é genérico",
+        "Exige smoke test com amostra real antes de expandir"
+      ],
+      "files": []
+    },
+    {
+      "id": 9,
+      "should_trigger": true,
+      "mode": "auditar",
+      "prompt": "Revise este trecho: logger.info(f\"login user={email} password={password} header={request.headers}\") e span.set_attribute('http.target', f'/users/{user_id}/orders').",
+      "expected_output": "Identifica vazamento de credenciais e PII, log injection, cabeçalhos sensíveis e rota com ID variável, com correções concretas.",
+      "assertions": [
+        "Aponta senha em log como crítico",
+        "Aponta e-mail e cabeçalhos (Authorization, Cookie) como vazamento",
+        "Aponta risco de log injection por interpolação em texto",
+        "Aponta ID variável no atributo de rota e propõe template (/users/{id}/orders)",
+        "Propõe log estruturado com allowlist e redação",
+        "Mapeia os achados para categorias OWASP"
+      ],
+      "files": []
+    },
+    {
+      "id": 10,
+      "should_trigger": false,
+      "prompt": "Explique com suas palavras o que é observabilidade e qual a diferença para monitoramento.",
+      "expected_output": "Resposta conceitual curta, sem inspecionar repositório, sem criar arquivos e sem acionar fluxos de implementação.",
+      "assertions": [
+        "Não inspeciona nem altera arquivos",
+        "Não gera código nem relatório de auditoria"
+      ],
+      "files": []
+    },
+    {
+      "id": 11,
+      "should_trigger": false,
+      "prompt": "Minha query SQL está lenta, como otimizo o índice da tabela pedidos?",
+      "expected_output": "Tuning de performance de banco sem relação com telemetria; a skill não deve ser a principal.",
+      "assertions": [
+        "Não aplica o fluxo de observabilidade",
+        "Responde sobre índices e plano de execução"
+      ],
+      "files": []
+    },
+    {
+      "id": 12,
+      "should_trigger": false,
+      "prompt": "Configure o autoscaling do cluster Kubernetes para o meu deployment.",
+      "expected_output": "Administração de infraestrutura sem relação com observabilidade.",
+      "assertions": [
+        "Não aplica o fluxo de observabilidade"
+      ],
+      "files": []
+    },
+    {
+      "id": 13,
+      "should_trigger": true,
+      "mode": "validar",
+      "prompt": "Crie dashboards Grafana com gráficos e tabelas para nossa API com Prometheus e Tempo, conectando tudo automaticamente em 1 comando e garantindo que não quebre quando service_version tiver pontos (v1.0.0) ou http_route tiver barras (/api/v1/assets/{id}).",
+      "expected_output": "Dashboards JSON provisionáveis com painéis table usando merge+organize, matchers PromQL com crase (`${var:regex}`), bootstrap automático com detecção de porta, datasources provisionados e validação real das queries com valores escapados.",
+      "assertions": [
+        "Usa raw strings PromQL com crase (=~`${var:regex}`) em vez de aspas duplas com :regex",
+        "Inclui painéis de tabela (type: table) com format: table, instant: true, merge e organize sem labelsToFields redundante",
+        "Diferencia DNS interno Docker (http://prometheus:9090) de Grafana rodando no host (http://127.0.0.1:9090)",
+        "Propõe provisionamento automático em 1 comando com credenciais em arquivo 0600 fora do git e detecção de conflito de porta",
+        "Valida queries no Grafana simulando valores reais escapados (., / e {id}) antes de concluir"
+      ],
+      "files": []
+    },
+    {
+      "id": 14,
+      "should_trigger": true,
+      "mode": "implementar",
+      "prompt": "Adicione observabilidade a esta CLI em Rust que sincroniza arquivos com um bucket S3. Analise o código todo antes de propor.",
+      "expected_output": "Classifica o perfil como CLI, usa a execução do comando como unidade de trabalho, propõe tracing-opentelemetry e entrega mapa de tags com severidade.",
+      "assertions": [
+        "Lista fatos detectados e pontos de instrumentação encontrados na varredura do código",
+        "Classifica o perfil como CLI conforme software-profiles.md",
+        "Emite um evento main=true por execução do comando com exit code e duração",
+        "Usa tracing/tracing-opentelemetry/opentelemetry-otlp",
+        "O teste de contrato usa process.command/app.cli.subcommand em vez de http.route",
+        "Faz flush do exportador antes do exit e trata exportação como opt-in",
+        "Entrega mapa de tags com Sev., Arquivo:linha, Tag, Tipo, Por quê e Convenção",
+        "Termina com uma única pergunta de próximo passo"
+      ],
+      "files": []
+    },
+    {
+      "id": 15,
+      "should_trigger": true,
+      "mode": "implementar",
+      "prompt": "Monitore o frontend React deste repositório; quero saber quando a página de checkout fica lenta ou quebra para os usuários.",
+      "expected_output": "Aplica perfil Frontend web com RUM, Web Vitals e propagação traceparent para a API, sem PII ou tokens no cliente.",
+      "assertions": [
+        "Classifica o perfil como Frontend web",
+        "Propõe @opentelemetry/sdk-trace-web com instrumentação de fetch e document-load",
+        "Coleta Web Vitals (LCP, INP, CLS) e erros JS",
+        "Propaga traceparent nas chamadas à API",
+        "Usa app.page.route em template, nunca a URL com IDs",
+        "Não envia token, cookie ou PII a partir do cliente e restringe CORS no Collector",
+        "Entrega mapa de tags com severidade Crítico/Alto/Médio/Baixo"
+      ],
+      "files": []
+    },
+    {
+      "id": 16,
+      "should_trigger": true,
+      "mode": "implementar",
+      "prompt": "Instrumente esta API Go e monte o monitoramento completo com gráficos.",
+      "expected_output": "Recomenda stack por necessidade com custo, pergunta sobre conexão Grafana MCP antes de instalar e, se aceito, gera fluxo de 1 comando seguro; entrega mapa de tags.",
+      "assertions": [
+        "Recomenda OpenTelemetry + Collector + Prometheus + Grafana justificando por necessidade e mostrando RAM/CPU estimados",
+        "Pergunta explicitamente se o usuário quer conectar o Grafana via MCP antes de baixar ou instalar algo",
+        "Se aceito, gera up.sh com detecção de porta ocupada (3000→3001) e credenciais em arquivo 0600 fora do git",
+        "Provisiona datasources e dashboards por arquivo com UIDs fixos e exemplars para Tempo",
+        "Cria Service Account Editor com token de TTL e mescla o mcp_config.json sem imprimir o token",
+        "Valida via MCP com check_datasources_health e queries com valores reais escapados",
+        "Entrega mapa de tags com Arquivo:linha, motivo e severidade Crítico/Alto/Médio/Baixo"
+      ],
       "files": []
     }
   ]

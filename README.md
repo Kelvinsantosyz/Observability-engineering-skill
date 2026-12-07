@@ -1,14 +1,17 @@
-# Observability Engineering Skill
+# Observability Engineering Skill (v3.0.0)
 
-Agent skill (`observability-engineering-charity`) para implementar, auditar, integrar e validar observabilidade moderna baseada nos princípios de *Observability Engineering* (Charity Majors et al.).
+Agent skill (`observability-engineering`) para analisar o código inteiro de qualquer software e implementar, auditar, integrar ou validar observabilidade moderna com OpenTelemetry, Wide Events, SLI/SLO, Grafana MCP e segurança OWASP.
+
+**Página de download (GitHub Pages):** https://kelvinsantosyz.github.io/Observability-engineering-skill/
 
 ## Capacidades
 
-- **Descoberta automática:** detecta runtime, framework, bancos/ORMs, tabelas de telemetria/auditoria já existentes, stack de monitoramento atual, estado do Git e restrições de RAM/CPU antes de propor mudanças.
-- **Implementação em fatias verificáveis:** OpenTelemetry + Wide Events (`main: true`), `exception.slug` estático, proteção contra PII e validação com amostra real de JSON antes de expandir.
-- **Auditoria completa + OWASP:** 5 testes de observabilidade real, auditoria técnica (cardinalidade, silos, erros silenciados), verificação de tabelas existentes e auditoria de segurança OWASP Top 10 (A01, A02, A05, A06, A09) para ferramentas e pipelines de monitoramento.
-- **SLI, SLO, Error Budget e SLA:** design de SLIs *event-based*, alertas por Multi-Window Burn Rate, margem entre SLO interno e SLA contratual, e geração de dashboards JSON para Grafana (com suporte opcional a `grafana/mcp-grafana`).
-- **Arquitetura de dados:** verificação prévia de tabelas existentes e checklist DDL seguro com confirmação explícita antes de aplicar alterações.
+- **Análise completa do código + 10 perfis de software:** cobre API HTTP/gRPC, Worker/Fila, Batch/Cron, Serverless, Frontend Web (RUM), Mobile, Desktop, CLI, Embarcado/IoT e Legado/Terceiros.
+- **14 linguagens com SDK e contexto:** Node/TS, Browser, Go, Python, Java/Kotlin, .NET, Rust, PHP, Ruby, Elixir, Swift, Android, Flutter/RN e C/C++.
+- **Recomendação de stack por necessidade + Grafana MCP:** sugere apenas o necessário com estimativa de RAM/CPU e pergunta antes se você quer conectar ao Grafana via MCP (fluxo de 1 comando com detecção de porta ocupada, credenciais `0600` e provisionamento automático).
+- **Mapa de tags obrigatório:** lista cada tag/atributo inserido ou faltante com `arquivo:linha`, tipo, motivo e severidade (`Crítico`, `Alto`, `Médio`, `Baixo`).
+- **Auditoria completa + OWASP:** 5 testes de observabilidade real, auditoria técnica, inventário de tabelas existentes e segurança OWASP Top 10 aplicada à telemetria.
+- **SLI, SLO, Error Budget e SLA:** eventos elegíveis/bons, alertas por Multi-Window Burn Rate e dashboards JSON para Grafana validados com valores reais.
 
 ## Instalação
 
@@ -18,7 +21,14 @@ Via CLI (`skills`):
 npx skills add Kelvinsantosyz/Observability-engineering-skill
 ```
 
-Ou copiando manualmente para o diretório de skills do seu projeto (`.agents/skills/observability-engineering-charity/`) ou global (`~/.agents/skills/observability-engineering-charity/`).
+Via pacote `.zip` (GitHub Pages):
+
+```bash
+curl -fsSL https://kelvinsantosyz.github.io/Observability-engineering-skill/observability-engineering.zip -o skill.zip
+unzip -o skill.zip -d .agents/skills/observability-engineering
+```
+
+Ou copiando manualmente para `.agents/skills/observability-engineering/` (projeto) ou `~/.agents/skills/observability-engineering/` (global).
 
 ## Estrutura
 
@@ -29,8 +39,16 @@ Ou copiando manualmente para o diretório de skills do seu projeto (`.agents/ski
 ├── LICENSE
 ├── assets/
 │   └── evals.json
+├── docs/
+│   └── index.html
+├── .github/workflows/
+│   └── pages.yml
 └── references/
+    ├── audit-report-template.md
+    ├── engineering-standards.md
     ├── foundations.md
+    ├── grafana-mcp-provisioning.md
     ├── slo-sla-and-owasp.md
+    ├── software-profiles.md
     └── stacks-and-schema.md
 ```

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observability Engineering Skill v3.0 — Agent Skill</title>
+  <meta name="description" content="Agent skill universal para implementar, auditar, integrar e validar observabilidade moderna (OpenTelemetry, Wide Events, SLI/SLO, Grafana MCP e OWASP)." />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #192234;
+      --border: #26324a;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 600px at 50% -10%, #172554 0%, var(--bg) 60%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 44px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.9rem);
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 28px;
+      font-size: 1.05rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #06121f;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 0 0 14px;
+    }
+    .cmd-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      overflow-x: auto;
+      margin-bottom: 12px;
+    }
+    .cmd-box code { white-space: nowrap; color: #dbeafe; }
+    .copy-btn {
+      flex-shrink: 0;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .feature {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .feature h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .feature p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .sev-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .sev {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .sev-crit { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .sev-high { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .sev-med  { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .sev-low  { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .files-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .files-list li { padding: 4px 0; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 40px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Agent Skill · v3.0.0 · OpenTelemetry + Grafana MCP</span>
+      <h1>Observability Engineering</h1>
+      <p class="subtitle">
+        Analisa o código inteiro de qualquer software e implementa, audita ou migra observabilidade moderna com OpenTelemetry, Wide Events, SLI/SLO, provisionamento Grafana via MCP e mapa de tags por severidade.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="./observability-engineering.zip" download>
+          ⬇ Baixar Skill (.zip)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/Kelvinsantosyz/Observability-engineering-skill" target="_blank" rel="noopener">
+          Ver no GitHub
+        </a>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Instalação rápida</h2>
+      <p style="color: var(--muted); margin-top: 0;">Instale via CLI (<code>skills</code>) ou baixe o pacote completo para <code>.agents/skills/observability-engineering/</code>.</p>
+      <div class="cmd-box">
+        <code id="cmd-npx">npx skills add Kelvinsantosyz/Observability-engineering-skill</code>
+        <button class="copy-btn" onclick="copyCmd('cmd-npx', this)">Copiar</button>
+      </div>
+      <div class="cmd-box">
+        <code id="cmd-curl">curl -fsSL https://kelvinsantosyz.github.io/Observability-engineering-skill/observability-engineering.zip -o skill.zip &amp;&amp; unzip -o skill.zip -d .agents/skills/observability-engineering</code>
+        <button class="copy-btn" onclick="copyCmd('cmd-curl', this)">Copiar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>O que a v3.0 faz</h2>
+      <div class="grid">
+        <div class="feature">
+          <h3>Qualquer software (10 perfis)</h3>
+          <p>API HTTP/gRPC, Worker, Batch/Cron, Serverless, Frontend Web (RUM), Mobile, Desktop, CLI, Embarcado/IoT e Legado.</p>
+        </div>
+        <div class="feature">
+          <h3>14 linguagens com SDK</h3>
+          <p>Node/TS, Browser, Go, Python, Java/Kotlin, .NET, Rust, PHP, Ruby, Elixir, Swift, Android, Flutter/RN e C/C++.</p>
+        </div>
+        <div class="feature">
+          <h3>Análise completa do código</h3>
+          <p>Varre entrypoints, banco, filas, chamadas HTTP, blocos de erro, jornadas críticas e pontos com PII antes de propor mudanças.</p>
+        </div>
+        <div class="feature">
+          <h3>Grafana MCP em 1 comando</h3>
+          <p>Recomenda a stack por necessidade/custo, pergunta se você quer conectar via MCP, cria credenciais 0600, sobe dashboards e valida queries.</p>
+        </div>
+      </div>
+      <div class="sev-list" aria-label="Níveis de severidade do mapa de tags">
+        <span class="sev sev-crit">Crítico</span>
+        <span class="sev sev-high">Alto</span>
+        <span class="sev sev-med">Médio</span>
+        <span class="sev sev-low">Baixo</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Conteúdo do pacote</h2>
+      <ul class="files-list">
+        <li>SKILL.md — Fluxo principal, descoberta, modos e mapa de tags</li>
+        <li>references/software-profiles.md — 10 perfis e SDKs para 14 linguagens</li>
+        <li>references/grafana-mcp-provisioning.md — Matriz de custo e fluxo Grafana MCP</li>
+        <li>references/stacks-and-schema.md — Wide Event canônico e catálogo de atributos</li>
+        <li>references/engineering-standards.md — Regras de SDK, PII, cardinalidade e testes</li>
+        <li>references/slo-sla-and-owasp.md — SLIs, burn rate, dashboards e OWASP Top 10</li>
+        <li>references/audit-report-template.md — Template completo de auditoria</li>
+        <li>assets/evals.json — 16 cenários de avaliação</li>
+      </ul>
+    </section>
+
+    <footer>
+      MIT License · <a href="https://github.com/Kelvinsantosyz/Observability-engineering-skill">Kelvinsantosyz/Observability-engineering-skill</a>
+    </footer>
+  </div>
+
+  <script>
+    function copyCmd(id, btn) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copiado!';
+        setTimeout(() => (btn.textContent = old), 1600);
+      });
+    }
+  </script>
+</body>
+</html>
